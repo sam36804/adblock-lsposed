@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>广告拦截助手</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:#f2f5f3;color:#1c2420;font-size:15px}
+  header{background:#14532d;color:#fff;padding:16px}
+  header h1{margin:0;font-size:20px}
+  header .sub{opacity:.85;font-size:13px;margin-top:4px;line-height:1.6}
+  main{padding:12px;max-width:640px;margin:0 auto}
+  .card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;
+    box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .label{font-size:13px;color:#5b6b62;font-weight:700;margin-bottom:8px}
+  .small{font-size:13px;color:#5b6b62;line-height:1.7}
+  input[type=search]{width:100%;padding:11px 12px;border:1.5px solid #d7e0da;
+    border-radius:10px;font-size:15px}
+  .app-row{display:flex;width:100%;text-align:left;background:#fff;border:none;
+    border-top:1px solid #edf1ee;padding:11px 2px;font-size:15px;align-items:center}
+  .app-row .nm{font-weight:600}
+  .app-row .pk{font-size:12px;color:#8a978f}
+  .grow{flex:1;min-width:0}
+  .btn{border:none;border-radius:10px;padding:10px 14px;font-size:14px;
+    font-weight:700;cursor:pointer}
+  .btn-primary{background:#16a34a;color:#fff}
+  .btn-ghost{background:#eef4f0;color:#14532d}
+  .btn-red{background:#fef2f2;color:#b91c1c}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .host{border-top:1px solid #edf1ee;padding:11px 0}
+  .host-name{font-weight:700;word-break:break-all}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:8px;
+    margin-left:6px;vertical-align:2px}
+  .tag-ad{background:#fef3c7;color:#92400e}
+  .tag-blocked{background:#fee2e2;color:#b91c1c}
+  .tag-count{background:#eef4f0;color:#14532d}
+  .urls{font-size:12px;color:#8a978f;word-break:break-all;line-height:1.6;
+    margin-top:6px;display:none}
+  .empty{text-align:center;color:#8a978f;padding:22px 10px;line-height:1.8}
+  ol{margin:6px 0;padding-left:20px;line-height:1.9;font-size:14px}
+  .entry{display:flex;gap:8px;width:100%;text-align:left;background:#f8faf8;
+    border:1px solid #e3ece5;border-radius:9px;padding:8px 10px;margin-top:6px;
+    font-size:13px;align-items:center}
+  .entry .path{flex:1;min-width:0;word-break:break-all;color:#33413a}
+  .code{font-weight:800;color:#14532d}
+  .code.err{color:#b91c1c}
+  pre{background:#0f1f16;color:#d1fae5;border-radius:10px;padding:11px;
+    font-size:12.5px;line-height:1.55;overflow-x:auto;white-space:pre-wrap;
+    word-break:break-all;max-height:320px;overflow-y:auto}
+  .detail-label{font-size:13px;font-weight:800;color:#14532d;margin:12px 0 4px}
+  .chat-list{display:flex;flex-direction:column;gap:9px;max-height:420px;
+    overflow-y:auto;padding:4px 0}
+  .bubble{max-width:88%;padding:10px 13px;border-radius:15px;line-height:1.6;
+    font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+  .bubble.user{align-self:flex-end;background:#16a34a;color:#fff;
+    border-bottom-right-radius:5px}
+  .bubble.assistant{align-self:flex-start;background:#f4f7f5;
+    border:1px solid #e3ece5;border-bottom-left-radius:5px}
+  .chips{display:flex;gap:7px;overflow-x:auto;padding:2px 0 9px}
+  .chip{flex:none;background:#fff;border:1.5px solid #bfe3cf;color:#14532d;
+    border-radius:18px;padding:6px 12px;font-size:13px;font-weight:600}
+  #chatInput{flex:1;padding:11px 12px;border:1.5px solid #d7e0da;
+    border-radius:10px;font-size:15px;resize:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ 广告拦截助手</h1>
+  <div class="sub">看应用在偷偷连哪些服务器，点一下屏蔽广告域名。</div>
+</header>
+<main>
+  <div id="vpnBanner" style="display:none;background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b;border-radius:14px;padding:14px;margin-bottom:12px;line-height:1.7;font-weight:700">⚠️ 检测到 VPN 已开启：抓包只能看到代理服务器，看不到真实域名。测之前请先关 VPN，再强行停止目标应用重新打开。</div>
+  <div class="card">
+    <div class="label">使用方法</div>
+    <ol>
+      <li>在 LSPosed 里启用本模块，作用域勾选你要管的应用</li>
+      <li>在下面选中该应用，点「打开应用」正常使用一会儿</li>
+      <li>回来刷新，看它连了哪些域名，疑似广告的会标黄</li>
+      <li>点「屏蔽」，强行停止该应用再打开，广告请求就被拦了</li>
+    </ol>
+    <div class="small">注意：日志里可能有完整网址（含参数），只存在你手机里，别截图外发。
+    屏蔽错了应用会出问题时，回来点「放行」即可。</div>
+  </div>
+
+  <div class="card">
+    <div class="label">🤖 AI 接口设置</div>
+    <div class="row">
+      <select id="aiProvider" style="flex:1;padding:10px;border:1.5px solid #d7e0da;border-radius:10px">
+        <option value="deepseek">DeepSeek</option>
+        <option value="qwen">通义千问</option>
+        <option value="kimi">Kimi</option>
+        <option value="doubao">豆包</option>
+        <option value="openai">OpenAI</option>
+        <option value="anthropic">Anthropic Claude</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="custom-openai">自定义（OpenAI 兼容）</option>
+        <option value="custom-anthropic">自定义（Anthropic）</option>
+        <option value="custom-gemini">自定义（Gemini）</option>
+      </select>
+    </div>
+    <input type="text" id="aiBaseUrl" placeholder="接口地址" autocapitalize="off"
+      style="width:100%;padding:10px;border:1.5px solid #d7e0da;border-radius:10px;margin-top:8px">
+    <input type="text" id="aiModel" placeholder="模型名" autocapitalize="off"
+      style="width:100%;padding:10px;border:1.5px solid #d7e0da;border-radius:10px;margin-top:8px">
+    <input type="password" id="aiApiKey" placeholder="API Key（只存在这台手机）" autocapitalize="off"
+      style="width:100%;padding:10px;border:1.5px solid #d7e0da;border-radius:10px;margin-top:8px">
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-ghost" id="aiTestBtn">测试连接</button>
+      <button class="btn btn-primary" id="aiSaveBtn">保存设置</button>
+    </div>
+    <div class="small" id="aiStatus" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card">
+    <div class="label">选择应用</div>
+    <input type="search" id="appSearch" placeholder="搜应用名或包名">
+    <div id="appList"></div>
+  </div>
+
+  <div class="card" id="detailCard" style="display:none">
+    <div class="label" id="detailTitle"></div>
+    <div class="row">
+      <button class="btn btn-primary" id="openAppBtn">打开应用</button>
+      <button class="btn btn-ghost" id="refreshBtn">刷新日志</button>
+      <button class="btn btn-ghost" id="clearBtn">清空日志</button>
+      <button class="btn btn-ghost" id="testLogBtn">发测试日志</button>
+      <button class="btn btn-ghost" id="selfTestBtn">Native 自测</button>
+      <button class="btn btn-ghost" id="exportDiagBtn">📋 导出诊断报告</button>
+    </div>
+    <div class="small" id="hookStatus" style="margin-top:8px"></div>
+    <div class="small" id="detailHint" style="margin-top:8px"></div>
+    <div id="hostList"></div>
+    <label class="small" style="display:block;margin-top:12px">
+      <input type="checkbox" id="aiIncludeBody">
+      分析时带上响应体片段（默认不带，只发域名和路径）</label>
+    <div class="label" style="margin-top:16px">✏️ 响应体改写规则</div>
+    <div id="rewriteList"></div>
+    <button class="btn btn-primary" id="aiAnalyzeBtn"
+      style="width:100%;margin-top:8px">🤖 AI 分析这些域名</button>
+    <div id="aiResult"></div>
+  </div>
+
+  <div class="card" id="detailView" style="display:none">
+    <div class="label">请求详情</div>
+    <label class="small"><input type="checkbox" id="showSensitive">
+      显示敏感头（Authorization / Cookie 等，默认打码）</label>
+    <div id="detailBody"></div>
+    <div class="detail-label">基于这条建改写规则</div>
+    <div class="small">匹配这个域名和路径的响应，返回给应用之前先改掉。
+    比如把广告 JSON 里的字段改空、把 "ad":true 改成 "ad":false。</div>
+    <select id="rwMode" style="width:100%;padding:10px;border:1.5px solid #d7e0da;border-radius:10px;margin-top:8px">
+      <option value="findReplace">查找替换（推荐）</option>
+      <option value="replaceAll">全文替换为下面内容</option>
+    </select>
+    <input type="text" id="rwFind" placeholder="要查找的文字，如 &quot;ad&quot;:true"
+      style="width:100%;padding:10px;border:1.5px solid #d7e0da;border-radius:10px;margin-top:8px">
+    <textarea id="rwReplace" rows="4" placeholder="替换成什么（全文替换时填完整新响应体）"
+      style="width:100%;padding:10px;border:1.5px solid #d7e0da;border-radius:10px;margin-top:8px"></textarea>
+    <button class="btn btn-ghost" id="rwSaveBtn" style="width:100%;margin-top:8px">
+      保存改写规则</button>
+    <button class="btn btn-primary" id="aiAnalyzeOneBtn"
+      style="width:100%;margin-top:12px">🤖 AI 分析这条请求</button>
+    <div id="aiOneResult" style="margin-top:8px"></div>
+  </div>
+  <div class="card" id="chatCard">
+    <div class="row">
+      <div class="label grow" style="margin:0">💬 跟 AI 聊天修改</div>
+      <button class="btn btn-ghost" id="chatClearBtn"
+        style="padding:6px 11px;font-size:13px">清空</button>
+    </div>
+    <div class="chips" id="chatChips" style="margin-top:9px">
+      <button class="chip">帮我把广告域名都屏蔽</button>
+      <button class="chip">哪个域名最可疑？</button>
+      <button class="chip">把开屏广告的响应改成空的</button>
+    </div>
+    <div class="chat-list" id="chatList"></div>
+    <div class="row" style="margin-top:9px;align-items:flex-end">
+      <textarea id="chatInput" rows="1"
+        placeholder="跟 AI 说，如：把 gdt 那个屏蔽掉"></textarea>
+      <button class="btn btn-primary" id="chatSendBtn">发送</button>
+    </div>
+  </div>
+</main>
+<script>
+(function(){
+'use strict';
+var B=window.AndroidBridge;
+var apps=[],current=null,blockedSet={},expanded={},allLogs=[],selectedLog=null;
+var logCursor={pkg:null,time:0,skip:0,seq:0,gen:0},lastRenderKey=''; // M9 增量游标
+var AD_HINTS=['pangle','pangolin','gdt.qq','adsmind','ksad','doubleclick',
+  'googlesyndication','admob','applovin','unityads','vungle','inmobi',
+  'sigmob','tanx','alimama','adservice','ads.','ad.','-ad.','ad-',
+  'advert','splashad','adx','umeng','mobads','baidustatic','cpro'];
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmtSize(n){
+  n=Number(n)||0;
+  if(n<=0)return '';
+  if(n<1024)return n+'B';
+  if(n<1024*1024)return (n/1024).toFixed(1)+'KB';
+  return (n/1024/1024).toFixed(2)+'MB';
+}
+function logReqSize(l){
+  return l.reqSize||(l.reqBody?l.reqBody.length:0);
+}
+function logRespSize(l){
+  return l.respSize||(l.respBody?l.respBody.length:0);
+}
+function isSuspect(host){
+  for(var i=0;i<AD_HINTS.length;i++)
+    if(host.indexOf(AD_HINTS[i])>=0)return true;
+  return false;
+}
+function renderApps(){
+  var q=$('appSearch').value.trim().toLowerCase();
+  var list=apps.filter(function(a){
+    return !q||a.name.toLowerCase().indexOf(q)>=0||
+      a.pkg.toLowerCase().indexOf(q)>=0}).slice(0,60);
+  $('appList').innerHTML=list.length?list.map(function(a){
+    return '<button class="app-row" data-pkg="'+esc(a.pkg)+'"><span class="grow">'+
+      '<span class="nm">'+esc(a.name)+'</span>'+
+      '<div class="pk">'+esc(a.pkg)+'</div></span><span>›</span></button>';
+  }).join(''):'<div class="empty">没找到应用</div>';
+  $('appList').querySelectorAll('[data-pkg]').forEach(function(b){
+    b.addEventListener('click',function(){
+      current=apps.filter(function(a){return a.pkg===b.dataset.pkg})[0];selectedLog=null;expanded={};lastRenderKey='';allLogs=[];logCursor={pkg:null,time:0,skip:0,seq:0,gen:0};
+      $('detailCard').style.display='';
+      $('detailTitle').textContent=current.name+' 的网络请求';
+      refresh();
+      $('detailCard').scrollIntoView({behavior:'smooth'});
+    });
+  });
+}
+function refresh(manual){
+  if(!current)return;
+  var hookedAt=0;
+  try{hookedAt=B.getHookStatus(current.pkg)||0}catch(e){}
+  var fresh=hookedAt&&(Date.now()-hookedAt<10*60*1000);
+  $('hookStatus').innerHTML=hookedAt
+    ?(fresh?'✅ 模块已注入这个应用（':'🕐 历史注入记录（非当前进程确认，')
+      +new Date(hookedAt).toLocaleString()+'）'
+    :'⚠️ 还没检测到模块注入。检查：LSPosed 已启用本模块、作用域勾了这个应用、'+
+     '然后强行停止该应用再打开。都做了还没日志，点「发测试日志」看界面能不能显示。';
+  blockedSet=Object.create(null);
+  JSON.parse(B.getBlocked(current.pkg)||'[]').forEach(function(h){
+    blockedSet[h]=true});
+  // M9: 首次摘要全量，之后只拉游标后的新增；旧 Bridge 无此接口时回退全量
+  var logs;
+  if(B.getLogsSince&&B.getLogsSummary){
+    var payload;
+    if(logCursor.pkg!==current.pkg){
+      payload=JSON.parse(B.getLogsSummary(current.pkg)||'{}');
+      allLogs=[];
+    }else{
+      payload=JSON.parse((B.getLogsSince2?B.getLogsSince2(current.pkg,logCursor.seq||0,logCursor.gen||0):B.getLogsSince(current.pkg,logCursor.time,logCursor.skip))||'{}');
+      if(payload.reset)allLogs=[];
+    }
+    logCursor={pkg:current.pkg,time:payload.cursorTime||0,skip:payload.cursorSkip||0,seq:payload.cursorSeq||(logCursor.pkg===current.pkg?logCursor.seq:0)||0,gen:payload.gen||0};
+    (payload.logs||[]).forEach(function(l){l._idx=allLogs.length;allLogs.push(l)});
+    if(allLogs.length>1500){ // 前端同样封顶，淘汰最旧并重编号
+      allLogs=allLogs.slice(allLogs.length-1500);
+      allLogs.forEach(function(l,i){l._idx=i});
+    }
+    logs=allLogs;
+  }else{
+    logs=JSON.parse(B.getLogs(current.pkg)||'[]');
+    logs.forEach(function(l,i){l._idx=i});
+    allLogs=logs;
+  }
+  // M9: 无新日志且屏蔽/展开状态未变时跳过全量重渲染（手动刷新除外）
+  var renderKey=current.pkg+'|'+logs.length+'|'+Object.keys(blockedSet).sort().join(',')
+    +'|'+JSON.stringify(expanded)+'|'+(logs.length?logs[logs.length-1].time:0);
+  if(!manual&&renderKey===lastRenderKey)return;
+  lastRenderKey=renderKey;
+  var byHost=Object.create(null);
+  logs.forEach(function(l){
+    var g=byHost[l.host]||(byHost[l.host]=
+      {host:l.host,count:0,blockedCount:0,urls:[],sources:Object.create(null),last:0,entries:[],
+       reqBytes:0,respBytes:0});
+    g.count++;if(l.blocked)g.blockedCount++;
+    g.reqBytes+=logReqSize(l);g.respBytes+=logRespSize(l);
+    g.sources[l.source]=true;
+    if(l.time>g.last)g.last=l.time;
+    if(l.url&&g.urls.indexOf(l.url)<0&&g.urls.length<5)g.urls.push(l.url);
+    g.entries.push(l);
+  });
+  var groups=Object.keys(byHost).map(function(k){return byHost[k]})
+    .sort(function(a,b){return b.count-a.count});
+  $('detailHint').textContent=logs.length
+    ?'共记录 '+logs.length+' 次请求、'+groups.length+' 个域名。点域名展开请求。'+
+      (manual?'（已刷新 '+new Date().toLocaleTimeString()+'）':'')
+    :'还没有日志。确认 LSPosed 已启用本模块且作用域勾了这个应用，然后打开应用用一会儿再回来刷新。'+
+      (manual?'（已刷新 '+new Date().toLocaleTimeString()+'，仍为 0 条）':'');
+  renderRewriteRules();
+  $('hostList').innerHTML=groups.length?groups.map(function(g){
+    var blocked=!!blockedSet[g.host];
+    return '<div class="host"><div class="row"><div class="grow">'+
+      '<span class="host-name" data-expand="'+esc(g.host)+'">'+esc(g.host)+'</span>'+
+      (isSuspect(g.host)?'<span class="tag tag-ad">疑似广告</span>':'')+
+      (blocked?'<span class="tag tag-blocked">已屏蔽</span>':'')+
+      '<span class="tag tag-count">'+g.count+' 次</span>'+
+      ((g.reqBytes||g.respBytes)
+        ?'<span class="tag tag-count">↑'+fmtSize(g.reqBytes)+
+         ' ↓'+fmtSize(g.respBytes)+'</span>':'')+
+      '<div class="small">'+Object.keys(g.sources).map(esc).join(' / ')+
+      (g.blockedCount?' · 已拦 '+g.blockedCount+' 次':'')+'</div></div>'+
+      '<button class="btn '+(blocked?'btn-ghost':'btn-red')+
+      '" data-toggle="'+esc(g.host)+'">'+(blocked?'放行':'屏蔽')+'</button></div>'+
+      '<div class="urls" id="urls-'+esc(g.host)+'"'+
+      (expanded[g.host]?' style="display:block"':'')+'>'+
+      g.entries.slice(-20).reverse().map(function(l){
+        var idx=l._idx;
+        var path=l.url?l.url.replace(/^https?:\/\/[^/]+/,''):'（仅域名）';
+        return '<button class="entry" data-entry="'+idx+'">'+
+          '<span class="code'+(l.respCode>=400?' err':'')+'">'+
+          (l.blocked?'已拦':esc(l.respCode||l.source||''))+'</span>'+
+          '<span class="path">'+esc(l.method||'')+' '+esc(path||'/')+'</span>'+
+          '<span class="small" style="flex:none">'+
+          (logReqSize(l)?'↑'+fmtSize(logReqSize(l))+' ':'')+
+          (logRespSize(l)?'↓'+fmtSize(logRespSize(l)):'')+'</span>'+
+          '<span>›</span></button>';
+      }).join('')+
+      '</div></div>';
+  }).join(''):'<div class="empty">暂无请求记录</div>';
+  $('hostList').querySelectorAll('[data-toggle]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var now=B.toggleRule(current.pkg,b.dataset.toggle);
+      alert(now?'已屏蔽 '+b.dataset.toggle+'\n强行停止该应用再打开生效。'
+              :'已放行 '+b.dataset.toggle);
+      refresh();
+    });
+  });
+  $('hostList').querySelectorAll('[data-entry]').forEach(function(b){
+    b.addEventListener('click',function(){
+      selectedLog=allLogs[Number(b.dataset.entry)];
+      // M9: 摘要条目点开时按需取全文详情
+      if(selectedLog&&selectedLog._summary&&B.getLogDetail){
+        try{
+          var d=JSON.parse((B.getLogDetailBySeq&&selectedLog.seq?B.getLogDetailBySeq(current.pkg,selectedLog.seq,selectedLog.host):B.getLogDetail(current.pkg,selectedLog.time,
+            selectedLog._i||0,selectedLog.host))||'{}');
+          if(d&&d.host){var keepIdx=selectedLog._idx;
+            Object.keys(d).forEach(function(k){selectedLog[k]=d[k]});
+            selectedLog._idx=keepIdx;delete selectedLog._summary;
+          }else{
+            selectedLog.respBody='（详情已随日志轮转清除，刷新后重试）';
+          }
+        }catch(e){}
+      }
+      renderDetail();
+      $('detailView').scrollIntoView({behavior:'smooth'});
+    });
+  });
+  $('hostList').querySelectorAll('[data-expand]').forEach(function(el){
+    el.addEventListener('click',function(){
+      var h=el.dataset.expand;expanded[h]=!expanded[h];refresh();
+    });
+  });
+}
+function maskHeaders(text){
+  if($('showSensitive').checked)return text||'';
+  return (text||'').split('\n').map(function(line){
+    return /^(proxy-authorization|authorization|cookie|set-cookie|x-auth|x-session|.*(token|api[-_]?key|secret|sign|password|session|credential).*)/i.test(line)
+      ?line.split(':')[0]+': ******（已打码）':line;
+  }).join('\n');
+}
+function pretty(text){
+  if(!text)return '（空）';
+  try{return JSON.stringify(JSON.parse(text),null,2)}catch(e){return text}
+}
+function renderDetail(){
+  var l=selectedLog;if(!l)return;
+  $('detailView').style.display='';
+  var d=new Date(l.time);
+  $('detailBody').innerHTML=
+    '<div class="detail-label">'+esc(l.method||'')+' '+esc(l.url||l.host)+'</div>'+
+    '<div class="small">'+d.toLocaleString()+' · 来源 '+esc(l.source)+
+    (l.duration?' · 耗时 '+(Number(l.duration)||0)+'ms':'')+
+    (logReqSize(l)?' · 发送 '+fmtSize(logReqSize(l)):'')+
+    (logRespSize(l)?' · 接收 '+fmtSize(logRespSize(l)):'')+
+    (l.blocked?' · 已屏蔽':'')+'</div>'+
+    '<div class="detail-label">请求头</div><pre>'+
+    esc(maskHeaders(l.reqHeaders)||'（未抓到，OkHttp 请求才有详情）')+'</pre>'+
+    '<div class="detail-label">请求体（发送的数据）</div><pre>'+
+    esc(pretty(l.reqBody))+'</pre>'+
+    '<div class="detail-label">响应 '+esc(l.respCode||'')+'</div>'+
+    '<div class="detail-label">响应头</div><pre>'+
+    esc(maskHeaders(l.respHeaders)||'（空）')+'</pre>'+
+    '<div class="detail-label">响应体</div><pre>'+
+    esc(pretty(l.respBody))+'</pre>';
+}
+$('exportDiagBtn').addEventListener('click',function(){
+  if(!current){alert('先选一个应用');return}
+  refresh();
+  var lines=allLogs.filter(function(l){
+    return l.source==='诊断'||l.host==='__diag__'||l.source==='NativeDiag';
+  }).map(function(l){
+    return new Date(l.time).toLocaleString()+' ['+l.source+'] '+l.host+'\n'+(l.respBody||l.url||'');
+  });
+  var hookedAt=0;try{hookedAt=B.getHookStatus(current.pkg)||0}catch(e){}
+  var text='广告拦截助手 v0.41 诊断报告\n应用：'+current.name+'（'+current.pkg+'）\n'
+    +'注入状态：'+(hookedAt?new Date(hookedAt).toLocaleString():'未检测到注入')+'\n'
+    +'日志总数：'+allLogs.length+'，诊断条目：'+lines.length+'\n---\n'
+    +(lines.length?lines.join('\n'):'（无诊断条目：模块可能未注入，或诊断还没回传）');
+  // L8: 导出默认脱敏本机路径（dex/native 全路径），勾选显示敏感才原文
+  if(!$('showSensitive').checked){
+    text=text.replace(/\/(?:data|storage|system|apex|vendor|sdcard|mnt|proc|dev)\/[^\s;:'")]+/g,'<path>');
+  }
+  try{if(B.copyText(text)===false){alert('复制失败，剪贴板不可用')}else alert('诊断报告已复制到剪贴板（'+lines.length+' 条诊断）')}
+  catch(e){alert('复制失败：'+e+'\n\n'+text)}
+});
+$('showSensitive').addEventListener('change',renderDetail);
+$('appSearch').addEventListener('input',renderApps);
+$('refreshBtn').addEventListener('click',function(){
+  var btn=$('refreshBtn');
+  btn.disabled=true;btn.textContent='刷新中…';
+  setTimeout(function(){
+    refresh(true);
+    btn.disabled=false;btn.textContent='刷新日志';
+  },250);
+});
+$('selfTestBtn').addEventListener('click',function(){
+  var r='自测不可用';
+  try{r=B.selfTestNative()}catch(e){r='自测失败：'+e}
+  alert(r);
+});
+$('testLogBtn').addEventListener('click',function(){
+  if(!current)return;
+  if(B.sendTestLog(current.pkg)===false){alert('测试日志写入失败，存储不可用');return}
+  refresh(true);
+  alert('已写入一条测试日志（test.example.com）。\n'+
+    '能看到它说明界面和存储正常，问题在模块注入或目标应用没发请求；'+
+    '看不到说明界面有 bug，告诉我。');
+});
+$('clearBtn').addEventListener('click',function(){
+  if(confirm('清空这个应用的日志？')){
+    if(B.clearLogs(current.pkg)===false){alert('清空失败，日志未删除');return}
+    logCursor={pkg:null,time:0,skip:0};allLogs=[];lastRenderKey='';refresh(true)}
+});
+$('openAppBtn').addEventListener('click',function(){
+  if(current&&B.openApp&&!B.openApp(current.pkg))alert('打不开这个应用（无启动入口）');
+});
+setInterval(function(){if(current)refresh()},4000);
+apps=JSON.parse(B.getApps()||'[]');
+renderApps();
+
+function saveRewriteRulesChecked(pkg,json){
+  // v0.38: 落盘失败明示，不再假报已保存（旧 Bridge 无返回值按成功兼容）
+  if(B.saveRewriteRules&&B.saveRewriteRules(pkg,json)===false){
+    alert('改写规则保存失败，未落盘，请重试');return false}
+  return true}
+function getRewriteRulesFor(pkg){
+  try{return JSON.parse(B.getRewriteRules(pkg)||'[]')}catch(e){return[]}
+}
+function getRewriteRules(){return current?getRewriteRulesFor(current.pkg):[]}
+function renderRewriteRules(){
+  var box=$('rewriteList');if(!box||!current)return;
+  var rules=getRewriteRules();
+  box.innerHTML=rules.length?rules.map(function(r,i){
+    return '<div class="host"><span class="host-name">'+esc(r.host)+esc(r.path||'')+'</span>'+
+      '<span class="tag '+(r.enabled?'tag-count':'tag-blocked')+'">'+
+      (r.enabled?'启用':'停用')+'</span>'+
+      '<div class="small">'+(r.mode==='replaceAll'
+        ?'全文替换为：'+esc(String(r.replace||'').slice(0,80))
+        :'把「'+esc(r.find||'')+'」换成「'+esc(r.replace||'')+'」')+'</div>'+
+      '<div class="row" style="margin-top:6px">'+
+      '<button class="btn btn-ghost" data-rw-toggle="'+i+'">'+
+      (r.enabled?'停用':'启用')+'</button>'+
+      '<button class="btn btn-red" data-rw-del="'+i+'">删除</button></div></div>';
+  }).join(''):'<div class="small">暂无规则。点开一条请求详情，在下面建。</div>';
+  box.querySelectorAll('[data-rw-toggle]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var rules=getRewriteRules();
+      rules[Number(b.dataset.rwToggle)].enabled=
+        !rules[Number(b.dataset.rwToggle)].enabled;
+      saveRewriteRulesChecked(current.pkg,JSON.stringify(rules));
+      renderRewriteRules();
+    });
+  });
+  box.querySelectorAll('[data-rw-del]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var rules=getRewriteRules();
+      rules.splice(Number(b.dataset.rwDel),1);
+      saveRewriteRulesChecked(current.pkg,JSON.stringify(rules));
+      renderRewriteRules();
+    });
+  });
+}
+$('rwSaveBtn').addEventListener('click',function(){
+  var l=selectedLog;
+  if(!l||!current){alert('先点开一条请求');return}
+  var mode=$('rwMode').value,find=$('rwFind').value,replace=$('rwReplace').value;
+  if(mode==='findReplace'&&!find){alert('填要查找的文字');return}
+  var path=l.url?l.url.replace(/^https?:\/\/[^/]+/,'').split('?')[0]:'';
+  var rules=getRewriteRules();
+  rules.push({id:Date.now(),host:l.host,path:path,mode:mode,
+    find:find,replace:replace,enabled:true});
+  if(!saveRewriteRulesChecked(current.pkg,JSON.stringify(rules))){
+    renderRewriteRules();return}
+  renderRewriteRules();
+  alert('改写规则已保存。强行停止 '+current.name+' 再打开，'+
+    '匹配的响应体会被改掉，日志里会标注「已被改写」。');
+});
+
+/* AI 分析：接口设置 + 域名判定 + 单条请求分析 */
+var AI_PRESETS={
+  'deepseek':{format:'openai',baseUrl:'https://api.deepseek.com/v1',model:'deepseek-chat'},
+  'qwen':{format:'openai',baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',model:'qwen-plus'},
+  'kimi':{format:'openai',baseUrl:'https://api.moonshot.cn/v1',model:'moonshot-v1-8k'},
+  'doubao':{format:'openai',baseUrl:'https://ark.cn-beijing.volces.com/api/v3',model:''},
+  'openai':{format:'openai',baseUrl:'https://api.openai.com/v1',model:'gpt-4o-mini'},
+  'anthropic':{format:'anthropic',baseUrl:'https://api.anthropic.com/v1',model:'claude-sonnet-4-5'},
+  'gemini':{format:'gemini',baseUrl:'https://generativelanguage.googleapis.com/v1beta',model:'gemini-2.5-flash'},
+  'custom-openai':{format:'openai',baseUrl:'',model:''},
+  'custom-anthropic':{format:'anthropic',baseUrl:'',model:''},
+  'custom-gemini':{format:'gemini',baseUrl:'',model:''}
+};
+var aiSettings={provider:'deepseek',format:'openai',
+  baseUrl:AI_PRESETS.deepseek.baseUrl,model:AI_PRESETS.deepseek.model,apiKey:''};
+try{
+  var saved=JSON.parse(B.getAiSettings()||'{}');
+  if(saved&&saved.provider)aiSettings=saved;
+}catch(e){}
+var aiCallbacks={},aiSeq=0;
+window.__aiCallback=function(id,ok,status,body){
+  var cb=aiCallbacks[id];delete aiCallbacks[id];
+  if(cb)cb({ok:ok,status:status,body:body});
+};
+function httpPost(url,headers,payload){
+  return new Promise(function(resolve,reject){
+    var id='cb'+(++aiSeq);
+    aiCallbacks[id]=resolve;
+    setTimeout(function(){
+      if(aiCallbacks[id]){delete aiCallbacks[id];
+        reject(new Error('AI 接口超时，请检查网络'))}
+    },100000);
+    B.httpPost(url,JSON.stringify(headers),JSON.stringify(payload),id);
+  });
+}
+function aiConfigured(){
+  return !!(aiSettings.baseUrl&&aiSettings.model&&aiSettings.apiKey);
+}
+function loadAiUi(){
+  $('aiProvider').value=aiSettings.provider||'deepseek';
+  $('aiBaseUrl').value=aiSettings.baseUrl||'';
+  $('aiModel').value=aiSettings.model||'';
+  $('aiApiKey').value=aiSettings.apiKey||'';
+}
+function readAiUi(){
+  return {
+    provider:$('aiProvider').value,
+    format:(AI_PRESETS[$('aiProvider').value]||{}).format||'openai',
+    baseUrl:$('aiBaseUrl').value.trim().replace(/\/+$/,''),
+    model:$('aiModel').value.trim(),
+    apiKey:$('aiApiKey').value.trim()
+  };
+}
+// v0.37: v0.36 改 readAiUi 时误删 saveAiUi（保存按钮调用未定义函数、
+// 落盘语句成 return 后死代码），AI 设置点保存直接报错不落盘。恢复：
+// 只有保存按钮走这里落盘，aiChat 仍只 readAiUi 不落盘。
+function saveAiUi(){
+  aiSettings=readAiUi();
+  if(B.saveAiSettings(JSON.stringify(aiSettings))===false){
+    alert('AI 设置保存失败，未落盘');return false}
+  return true;
+}
+$('aiProvider').addEventListener('change',function(){
+  var p=AI_PRESETS[this.value];if(!p)return;
+  if(p.baseUrl)$('aiBaseUrl').value=p.baseUrl;
+  if(p.model)$('aiModel').value=p.model;
+  // v0.41: 切服务商清 Key，旧 Key 不能发给新服务商
+  $('aiApiKey').value='';
+  $('aiStatus').textContent='已切换服务商，请填该服务商的 Key';
+});
+function aiChat(systemPrompt,userText,history){
+  aiSettings=readAiUi(); // L5: 测试/聊天不落盘，未确认设置不覆盖已保存的
+  if(!aiConfigured())
+    return Promise.reject(new Error('还没填 AI 接口，在上方设置里填服务商、模型和 Key'));
+  var s=aiSettings,url,headers={'Content-Type':'application/json'},payload;
+  if(s.format==='anthropic'){
+    url=s.baseUrl+'/messages';
+    headers['x-api-key']=s.apiKey;
+    headers['anthropic-version']='2023-06-01';
+    payload={model:s.model,max_tokens:3000,temperature:0,system:systemPrompt,
+      messages:(history||[]).concat([{role:'user',content:userText}])};
+  }else if(s.format==='gemini'){
+    url=s.baseUrl+'/models/'+encodeURIComponent(s.model)+':generateContent';
+    headers['x-goog-api-key']=s.apiKey;
+    payload={systemInstruction:{parts:[{text:systemPrompt}]},
+      contents:(history||[]).map(function(m){
+          return {role:m.role==='assistant'?'model':'user',
+            parts:[{text:m.content}]}})
+        .concat([{role:'user',parts:[{text:userText}]}]),
+      generationConfig:{temperature:0}};
+  }else{
+    url=s.baseUrl+'/chat/completions';
+    headers['Authorization']='Bearer '+s.apiKey;
+    payload={model:s.model,temperature:0,messages:[
+      {role:'system',content:systemPrompt}]
+      .concat(history||[])
+      .concat([{role:'user',content:userText}])};
+  }
+  return httpPost(url,headers,payload).then(function(r){
+    var data=null;
+    try{data=JSON.parse(r.body)}catch(e){}
+    if(!r.ok||!data){
+      var msg='';
+      if(data&&data.error)msg=data.error.message||JSON.stringify(data.error);
+      throw new Error('接口返回 '+r.status+(msg?'：'+msg:'，请检查地址、模型名和 Key'));
+    }
+    var text='';
+    if(s.format==='anthropic'){
+      text=(data.content||[]).map(function(c){return c.text||''}).join('');
+    }else if(s.format==='gemini'){
+      var cand=(data.candidates||[])[0]||{};
+      text=((cand.content||{}).parts||[]).map(function(p){return p.text||''}).join('');
+    }else{
+      var choice=(data.choices||[])[0]||{};
+      text=(choice.message||{}).content||'';
+    }
+    if(!text)throw new Error('AI 没有返回内容，请重试');
+    return text;
+  });
+}
+function parseAiJson(text){
+  var t=String(text).trim()
+    .replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+  // L5: 平衡扫描取第一个完整 JSON 对象（尊重字符串/转义），
+  // 多 JSON/尾随说明不再贪婪截到最后一个 }
+  var start=t.indexOf('{');
+  if(start<0)return JSON.parse(t);
+  var depth=0,inStr=false,esc=false;
+  for(var i=start;i<t.length;i++){
+    var c=t[i];
+    if(inStr){
+      if(esc)esc=false;
+      else if(c==='\\')esc=true;
+      else if(c==='"')inStr=false;
+    }else if(c==='"')inStr=true;
+    else if(c==='{')depth++;
+    else if(c==='}'){
+      depth--;
+      if(depth===0)return JSON.parse(t.slice(start,i+1));
+    }
+  }
+  return JSON.parse(t.slice(start));
+}
+$('aiSaveBtn').addEventListener('click',function(){
+  if(!saveAiUi()){$('aiStatus').textContent='保存失败，未落盘';return}
+  $('aiStatus').textContent=aiConfigured()?'已保存，Key 只存在这台手机上。'
+    :'还没填完整（地址、模型、Key 都要）';
+});
+$('aiTestBtn').addEventListener('click',function(){
+  $('aiStatus').textContent='正在测试连接…';
+  aiChat('你是一个测试助手。','只回复两个字：成功')
+    .then(function(t){$('aiStatus').textContent='✅ 连接成功：'+String(t).slice(0,40)})
+    .catch(function(e){$('aiStatus').textContent='❌ '+e.message});
+});
+/* 域名分析：只发域名/路径/次数，不发包体（勾选才带响应体片段） */
+var lastRecommendations=[];
+$('aiAnalyzeBtn').addEventListener('click',function(){
+  if(!current){alert('先选一个应用');return}
+  var logs=allLogs;
+  if(!logs.length){alert('还没有日志，先打开目标应用用一会儿');return}
+  var byHost=Object.create(null);
+  logs.forEach(function(l){
+    var g=byHost[l.host]||(byHost[l.host]=
+      {host:l.host,count:0,paths:[],sources:Object.create(null),sample:''});
+    g.count++;g.sources[l.source]=true;
+    if(l.url){
+      var path=l.url.replace(/^https?:\/\/[^/]+/,'').split('?')[0];
+      if(path&&g.paths.indexOf(path)<0&&g.paths.length<4)g.paths.push(path);
+    }
+    if(!g.sample&&(l.respSample||l.respBody))g.sample=(l.respSample||l.respBody).slice(0,400);
+  });
+  var includeBody=$('aiIncludeBody').checked;
+  var analyzePkg=current.pkg, analyzeName=current.name; // M10 绑定发起时应用
+  var knownHosts={};Object.keys(byHost).forEach(function(h){knownHosts[h]=true});
+  var lines=Object.keys(byHost).map(function(k){return byHost[k]})
+    .sort(function(a,b){return b.count-a.count}).slice(0,60)
+    .map(function(g){
+      return g.host+' | '+g.count+'次 | '+Object.keys(g.sources).join('/')+
+        ' | 路径: '+(g.paths.join(' , ')||'无')+
+        (blockedSet[g.host]?' | 已屏蔽':'')+
+        (includeBody&&g.sample?' | 响应体片段: '+g.sample.replace(/\s+/g,' '):'');
+    }).join('\n');
+  var btn=$('aiAnalyzeBtn');
+  btn.disabled=true;btn.textContent='AI 分析中…';
+  $('aiResult').innerHTML='<div class="small">正在让 AI 分析 '+esc(current.name)+
+    ' 的域名…</div>';
+  aiChat('你是移动应用广告与隐私分析专家。根据应用发出的网络请求域名列表，'+
+    '判断每个域名是广告/追踪、正常功能、还是不确定。'+
+    '已知广告联盟域名（穿山甲pangle、优量汇gdt、快手ksad、AdMob、sigmob等）判广告；'+
+    '应用自身业务、图片CDN、支付、地图、推送判正常；统计/崩溃上报判追踪类并说明。'+
+    '屏蔽建议要保守：和正常内容共用、或屏蔽可能导致应用不可用的，不要建议屏蔽。'+
+    '只输出JSON：{"summary":"一句话总结","recommendations":['+
+    '{"host":"","verdict":"广告|追踪|正常|不确定","confidence":0.9,'+
+    '"reason":"简短理由","action":"block|keep"}]}',
+    '应用：'+current.name+'（'+current.pkg+'）\n请求域名列表：\n'+lines)
+    .then(function(text){
+      var parsed=parseAiJson(text);
+      lastRecommendations=(parsed.recommendations||[])
+        .filter(function(r){return r&&r.host&&knownHosts[r.host]}); // M10 只认日志中域名
+      var blockList=lastRecommendations.filter(function(r){
+        return r.action==='block'&&!blockedSet[r.host]});
+      $('aiResult').innerHTML=
+        '<div class="small" style="margin:8px 0">'+esc(parsed.summary||'')+'</div>'+
+        lastRecommendations.map(function(r){
+          var color=r.verdict==='广告'?'#b91c1c':
+            r.verdict==='追踪'?'#92400e':r.verdict==='正常'?'#14532d':'#5b6b62';
+          return '<div class="host"><span class="host-name">'+esc(r.host)+'</span>'+
+            '<span class="tag" style="background:#f3f4f6;color:'+color+'">'+
+            esc(r.verdict)+' '+Math.round((r.confidence||0)*100)+'%</span>'+
+            (blockedSet[r.host]?'<span class="tag tag-blocked">已屏蔽</span>':'')+
+            '<div class="small">'+esc(r.reason||'')+
+            (r.action==='block'?' · 建议屏蔽':' · 建议保留')+'</div></div>';
+        }).join('')+
+        (blockList.length
+          ?'<button class="btn btn-primary" id="aiApplyBtn" style="width:100%;margin-top:10px">'+
+            '一键屏蔽 AI 推荐的 '+blockList.length+' 个域名</button>'
+          :'<div class="small">AI 没有建议屏蔽的域名。</div>');
+      var apply=$('aiApplyBtn');
+      if(apply)apply.addEventListener('click',function(){
+        if(!confirm('确定屏蔽这 '+blockList.length+' 个域名？\n'+
+          blockList.map(function(r){return r.host}).join('\n')+
+          '\n屏蔽后强行停止目标应用再打开生效，出问题可逐个放行。'))return;
+        var failed=0;
+        blockList.forEach(function(r){if(B.setRule(analyzePkg,r.host,true)===false)failed++});
+        refresh();
+        alert(failed?('有 '+failed+' 条保存失败，其余已屏蔽（'+analyzeName+'）')
+          :('已屏蔽（'+analyzeName+'），强行停止该应用再打开看效果。'));
+      });
+    })
+    .catch(function(e){
+      $('aiResult').innerHTML='<div class="small" style="color:#b91c1c">❌ '+
+        esc(e.message)+'</div>';
+    })
+    .then(function(){btn.disabled=false;btn.textContent='🤖 AI 分析这些域名'});
+});
+/* 单条请求分析 */
+$('aiAnalyzeOneBtn').addEventListener('click',function(){
+  var l=selectedLog;
+  if(!l){alert('先点开一条请求');return}
+  var btn=$('aiAnalyzeOneBtn');
+  btn.disabled=true;btn.textContent='AI 分析中…';
+  $('aiOneResult').innerHTML='<div class="small">正在分析这条请求…</div>';
+  aiChat('你是移动应用广告与隐私分析专家。分析一条网络请求：是不是广告请求、'+
+    '它发送了什么数据、有没有隐私风险、屏蔽这个域名会有什么影响。'+
+    '用简洁中文分点回答，不要编造看不到的信息。',
+    '应用：'+(current?current.name+'（'+current.pkg+'）':'未知')+'\n'+
+    l.method+' '+l.url+'\n请求头:\n'+maskHeaders(l.reqHeaders)+
+    '\n请求体:\n'+String(l.reqBody||'').slice(0,3000)+
+    '\n响应码: '+l.respCode+'\n响应体:\n'+String(l.respBody||'').slice(0,3000))
+    .then(function(text){
+      $('aiOneResult').innerHTML='<pre style="background:#f0fdf4;color:#14532d">'+
+        esc(text)+'</pre>';
+    })
+    .catch(function(e){
+      $('aiOneResult').innerHTML='<div class="small" style="color:#b91c1c">❌ '+
+        esc(e.message)+'</div>';
+    })
+    .then(function(){btn.disabled=false;btn.textContent='🤖 AI 分析这条请求'});
+});
+loadAiUi();
+
+/* AI 聊天：对话式分析与修改（屏蔽/放行/改写规则，确认后执行） */
+var chatMessages=[];
+try{chatMessages=JSON.parse(localStorage.getItem('adblock_chat_v1')||'[]')}
+catch(e){chatMessages=[]}
+var pendingChatActions=null,pendingChatPkg=null,pendingChatName='';
+function saveChat(){
+  chatMessages=chatMessages.slice(-60);
+  try{localStorage.setItem('adblock_chat_v1',JSON.stringify(chatMessages))}catch(e){}
+}
+function renderChat(){
+  var box=$('chatList');
+  if(!chatMessages.length){
+    box.innerHTML='<div class="bubble assistant">选中一个应用后跟我聊。'+
+      '比如「帮我把广告域名都屏蔽」「哪个域名最可疑」'+
+      '「把开屏广告的响应改成空的」「刚才屏蔽错了，放行 gdt.qq.com」。'+
+      '我要改规则前会先列出来让你确认。</div>';
+    return;
+  }
+  box.innerHTML=chatMessages.map(function(m){
+    return '<div class="bubble '+(m.role==='user'?'user':'assistant')+'">'+esc(m.text)+'</div>';
+  }).join('')+
+  (pendingChatActions&&pendingChatActions.length
+    ?'<div class="card" style="margin:4px 0;background:#f0fdf4">'+
+      '<div class="label">AI 要做这些修改</div>'+
+      pendingChatActions.map(function(a){
+        return '<div class="small" style="padding:3px 0">· '+
+          esc(describeChatAction(a))+'</div>'}).join('')+
+      '<div class="row" style="margin-top:8px">'+
+      '<button class="btn btn-primary" id="chatApplyBtn">确认执行</button>'+
+      '<button class="btn btn-ghost" id="chatCancelBtn">取消</button></div></div>'
+    :'');
+  var apply=$('chatApplyBtn'),cancel=$('chatCancelBtn');
+  if(apply)apply.addEventListener('click',applyChatActions);
+  if(cancel)cancel.addEventListener('click',function(){
+    pendingChatActions=null;renderChat();
+    appendChat('assistant','已取消，没有做任何修改。');
+  });
+  box.scrollTop=box.scrollHeight;
+}
+function appendChat(role,text){
+  chatMessages.push({role:role,text:String(text||'')});
+  saveChat();renderChat();
+}
+function describeChatAction(a){
+  switch(a.type){
+    case 'block':return '屏蔽域名 '+a.host;
+    case 'unblock':return '放行域名 '+a.host;
+    case 'add_rewrite':
+      return '新增改写规则：'+a.host+(a.path||'')+' '+
+        (a.mode==='replaceAll'
+          ?'全文替换为 '+String(a.replace||'').slice(0,60)
+          :'把「'+(a.find||'')+'」换成「'+(a.replace||'')+'」');
+    case 'delete_rewrite':return '删除改写规则 '+(a.host||'')+(a.path||'');
+    case 'toggle_rewrite':
+      return (a.enabled?'启用':'停用')+'改写规则 '+(a.host||'')+(a.path||'');
+    default:return a.type;
+  }
+}
+function applyChatActions(){
+  if(!pendingChatActions||!pendingChatPkg)return;
+  var pkg=pendingChatPkg;
+  var done=[];
+  pendingChatActions.forEach(function(a){
+    try{
+      if(a.type==='block'){
+        done.push(B.setRule(pkg,a.host,true)===false?'屏蔽失败 '+a.host:'已屏蔽 '+a.host)}
+      else if(a.type==='unblock'){
+        done.push(B.setRule(pkg,a.host,false)===false?'放行失败 '+a.host:'已放行 '+a.host)}
+      else if(a.type==='add_rewrite'){
+        var rules=getRewriteRulesFor(pkg);
+        rules.push({id:Date.now()+Math.random(),host:a.host,path:a.path||'',
+          mode:a.mode||'findReplace',find:a.find||'',replace:a.replace||'',
+          enabled:true});
+        done.push(saveRewriteRulesChecked(pkg,JSON.stringify(rules))
+          ?'已加改写规则 '+a.host+(a.path||''):'加改写规则失败 '+a.host);
+      }
+      else if(a.type==='delete_rewrite'||a.type==='toggle_rewrite'){
+        var rules2=getRewriteRulesFor(pkg);
+        rules2=rules2.filter(function(r){
+          var match=r.host===a.host&&(!a.path||r.path===a.path);
+          if(match&&a.type==='toggle_rewrite')r.enabled=!!a.enabled;
+          return !(match&&a.type==='delete_rewrite');
+        });
+        done.push(saveRewriteRulesChecked(pkg,JSON.stringify(rules2))
+          ?describeChatAction(a)+'，已执行':describeChatAction(a)+'，保存失败');
+      }
+    }catch(e){done.push('失败：'+describeChatAction(a))}
+  });
+  pendingChatActions=null;pendingChatPkg=null;
+  refresh();
+  appendChat('assistant',done.join('；')+
+    '。强行停止 '+pendingChatName+' 再打开生效。');
+}
+function chatContext(){
+  if(!current)return '（用户还没选应用）';
+  var byHost=Object.create(null);
+  allLogs.forEach(function(l){
+    var g=byHost[l.host]||(byHost[l.host]={host:l.host,count:0,paths:[]});
+    g.count++;
+    if(l.url){
+      var path=l.url.replace(/^https?:\/\/[^/]+/,'').split('?')[0];
+      if(path&&g.paths.indexOf(path)<0&&g.paths.length<3)g.paths.push(path);
+    }
+  });
+  var lines=Object.keys(byHost).map(function(k){return byHost[k]})
+    .sort(function(a,b){return b.count-a.count}).slice(0,50)
+    .map(function(g){
+      return g.host+' | '+g.count+'次 | '+(g.paths.join(' , ')||'无路径')+
+        (blockedSet[g.host]?' | 已屏蔽':'');
+    }).join('\n');
+  var rules=getRewriteRules();
+  var text='当前应用：'+current.name+'（'+current.pkg+'）\n域名列表：\n'+
+    (lines||'（还没有日志）')+
+    '\n现有改写规则：'+(rules.length?JSON.stringify(rules):'无');
+  if(selectedLog){
+    text+='\n用户当前查看的请求：'+selectedLog.method+' '+selectedLog.url+
+      '\n响应体片段：'+String(selectedLog.respBody||'').slice(0,1000);
+  }
+  return text;
+}
+var chatBusy=false;
+function sendChat(){
+  var text=$('chatInput').value.trim();
+  if(!text||chatBusy)return;
+  $('chatInput').value='';
+  appendChat('user',text);
+  if(!current){
+    appendChat('assistant','先在上面选一个应用，我才能看它的请求帮你改。');
+    return;
+  }
+  var chatPkg=current.pkg, chatName=current.name; // M10
+  chatBusy=true;
+  var btn=$('chatSendBtn');btn.disabled=true;btn.textContent='思考中…';
+  var history=chatMessages.slice(0,-1).slice(-10).map(function(m){
+    return {role:m.role,content:m.text}});
+  aiChat('你是广告拦截助手，陪用户聊天并帮他修改拦截规则。说话简洁实在。\n'+
+    chatContext()+'\n'+
+    '你可以提议的修改动作（放 actions 数组）：'+
+    'block{host} 屏蔽域名、unblock{host} 放行、'+
+    'add_rewrite{host,path,mode,find,replace} 新增响应体改写规则'+
+    '（mode=findReplace 查找替换或 replaceAll 全文替换）、'+
+    'delete_rewrite{host,path}、toggle_rewrite{host,path,enabled}。'+
+    '用户让你改时就填 actions，系统会弹窗让用户确认后才执行，所以放心提议，'+
+    '但不要屏蔽应用自身业务域名。纯聊天/答疑时 actions 填空数组。'+
+    '只输出JSON：{"reply":"你说的话","actions":[]}',
+    text,history)
+    .then(function(reply){
+      var parsed;
+      try{parsed=parseAiJson(reply)}
+      catch(e){parsed={reply:reply,actions:[]}}
+      if(parsed.reply)appendChat('assistant',parsed.reply);
+      var actions=(parsed.actions||[]).filter(function(a){return a&&a.type});
+      if(actions.length){
+        pendingChatActions=actions;pendingChatPkg=chatPkg;pendingChatName=chatName;
+        renderChat();
+      }
+    })
+    .catch(function(e){appendChat('assistant','出错了：'+e.message)})
+    .then(function(){
+      chatBusy=false;btn.disabled=false;btn.textContent='发送';
+    });
+}
+$('chatSendBtn').addEventListener('click',sendChat);
+$('chatInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat()}
+});
+$('chatClearBtn').addEventListener('click',function(){
+  if(confirm('清空聊天记录？')){
+    chatMessages=[];pendingChatActions=null;saveChat();renderChat();
+  }
+});
+$('chatChips').querySelectorAll('.chip').forEach(function(chip){
+  chip.addEventListener('click',function(){
+    $('chatInput').value=chip.textContent.trim();sendChat();
+  });
+});
+renderChat();
+
+})();
+
+  function refreshVpnBanner(){
+    try{
+      var v = (window.AndroidBridge && AndroidBridge.vpnStatus) ? AndroidBridge.vpnStatus() : 'unknown';
+      document.getElementById('vpnBanner').style.display = (v==='on') ? 'block' : 'none';
+    }catch(e){}
+  }
+  refreshVpnBanner(); setInterval(refreshVpnBanner, 3000);
+</script>
+</body>
+</html>
