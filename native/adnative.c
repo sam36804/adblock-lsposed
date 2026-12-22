@@ -538,6 +538,22 @@ static void report_plain(const char *dir, void *ssl, const void *buf, int len) {
     while (n < len && n < 200 && bp[n] != '\n' && bp[n] != '\r') n++;
     char text[401];
     memcpy(text, buf, n); text[n] = 0;
+    /* v0.42: 首行 query 可能带 token，进诊断前抹掉 query 段，
+       保留路径与 HTTP 版本：GET /a?token=x HTTP/1.1 -> GET /a?… HTTP/1.1 */
+    {
+        char *q = strchr(text, '?');
+        if (q) {
+            char *sp = strchr(q, ' ');
+            if (sp) memmove(q + 1, sp, strlen(sp) + 1);
+            else q[1] = 0;
+            /* 插入省略号标记（UTF-8 3 字节，缓冲足够时） */
+            size_t cur = strlen(text);
+            if (cur + 3 < sizeof(text)) {
+                memmove(q + 4, q + 1, cur - (size_t)(q + 1 - text) + 1);
+                memcpy(q + 1, "\xE2\x80\xA6", 3);
+            }
+        }
+    }
     for (int i = 0; i < n; i++) {
         unsigned char c = (unsigned char)text[i];
         if ((c < 32 && c != '\n' && c != '\r' && c != '\t') || c >= 127)

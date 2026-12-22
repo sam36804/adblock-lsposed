@@ -12,7 +12,7 @@ for f in "$BT/aapt2" "$ANDROID_JAR" "$JAVA_HOME/bin/javac"; do
   [ -e "$f" ] || { echo "缺工具: $f（用 ADBLOCK_TOOLS/JAVA_HOME/BUILD_TOOLS/ANDROID_JAR 覆盖）" >&2; exit 1; }
 done
 APP="$PWD/app"; BUILD="$PWD/build"
-OUT="$PWD/output/广告拦截助手_LSPosed_v0.41.apk"
+OUT="$PWD/output/广告拦截助手_LSPosed_v0.42.apk"
 # native 库：没有就先编（需 NDK），编不了明确报错不假成功
 if [ ! -f "$PWD/native/libadnative.so" ] || [ "$PWD/native/adnative.c" -nt "$PWD/native/libadnative.so" ]; then
   echo "native 源码已更新，重编 libadnative.so..."
@@ -23,7 +23,7 @@ rm -rf "$BUILD"; mkdir -p "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$PWD/outpu
 "$BT/aapt2" link -o "$BUILD/unsigned.apk" -I "$ANDROID_JAR" \
   --manifest "$APP/AndroidManifest.xml" -A "$APP/assets" \
   --java "$BUILD/gen" --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 41 --version-name 0.41 "$BUILD/res.zip"
+  --version-code 42 --version-name 0.42 "$BUILD/res.zip"
 find "$APP/src" "$BUILD/gen" -name '*.java' > "$BUILD/sources.txt"
 javac -encoding UTF-8 --release 8 \
   -cp "$ANDROID_JAR:$PWD/libs/xposed-api-82.jar" \

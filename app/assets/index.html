@@ -400,7 +400,7 @@ $('exportDiagBtn').addEventListener('click',function(){
     return new Date(l.time).toLocaleString()+' ['+l.source+'] '+l.host+'\n'+(l.respBody||l.url||'');
   });
   var hookedAt=0;try{hookedAt=B.getHookStatus(current.pkg)||0}catch(e){}
-  var text='广告拦截助手 v0.41 诊断报告\n应用：'+current.name+'（'+current.pkg+'）\n'
+  var text='广告拦截助手 v0.42 诊断报告\n应用：'+current.name+'（'+current.pkg+'）\n'
     +'注入状态：'+(hookedAt?new Date(hookedAt).toLocaleString():'未检测到注入')+'\n'
     +'日志总数：'+allLogs.length+'，诊断条目：'+lines.length+'\n---\n'
     +(lines.length?lines.join('\n'):'（无诊断条目：模块可能未注入，或诊断还没回传）');

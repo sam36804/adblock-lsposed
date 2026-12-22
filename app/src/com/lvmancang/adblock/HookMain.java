@@ -1345,7 +1345,8 @@ public class HookMain implements IXposedHookLoadPackage {
                                 });
                         param.args[0] = wrapped;
                         if (isBlocked(host)) {
-                            report(host, "", "OkHttp", true, url);
+                            // v0.42: 先排 onFailure 再记屏蔽日志，原先记后排，
+                            // 排不上时请求照常发出却留一条假屏蔽记录
                             // 让回调走 onFailure，并阻止真实请求
                             boolean scheduled = false;
                             try {
@@ -1368,7 +1369,13 @@ public class HookMain implements IXposedHookLoadPackage {
                             } catch (Exception ignored) {}
                             // v0.41: onFailure 没排上就不阻止原请求，
                             // 否则回调永不触发应用挂死
-                            if (scheduled) param.setResult(null);
+                            if (scheduled) {
+                                report(host, "", "OkHttp", true, url);
+                                param.setResult(null);
+                            } else {
+                                report(host, "", "OkHttp", false, url);
+                                diag("enqueue 屏蔽回调未排上，放行原请求: " + host);
+                            }
                         }
                     } catch (Exception ignored) {}
                 }
@@ -1626,6 +1633,11 @@ public class HookMain implements IXposedHookLoadPackage {
             if (parts.length >= 2) {
                 method = parts[0];
                 path = parts[1];
+                // v0.42: 首行 query 可能带 token，诊断/日志只留路径
+                int q = path.indexOf('?');
+                if (q >= 0) path = path.substring(0, q) + "?…";
+                int f = path.indexOf('#');
+                if (f >= 0) path = path.substring(0, f);
             }
             for (String line : head.split("\r\n")) {
                 if (line.toLowerCase().startsWith("host:")) {
